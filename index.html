@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>한국지리 백지도 마스터</title>
+
+<!-- iOS 앱처럼 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="한국지리">
+<meta name="theme-color" content="#2196F3">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, Pretendard, sans-serif;
+    background: #f0f0f0;
+}
+#game-container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+#header {
+    background: white;
+    padding: 12px;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.target-box {
+    background: #ffeb3b;
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-weight: bold;
+}
+#map {
+    flex-grow: 1;
+}
+</style>
+</head>
+
+<body>
+<div id="game-container">
+    <div id="header">
+        <div>점수: <b id="score">0</b></div>
+        <div id="target" class="target-box">불러오는 중…</div>
+        <div id="msg"></div>
+    </div>
+    <div id="map"></div>
+</div>
+
+<script>
+var map = L.map('map', { zoomControl:false }).setView([36.5,127.8],7);
+
+var score = 0;
+var answered = [];
+var current = "";
+
+fetch("https://raw.githubusercontent.com/south-korea/south-korea-maps/master/kostat/2018/json/skorea_municipalities_geo_simple.json")
+.then(r=>r.json())
+.then(data=>{
+    L.geoJson(data,{
+        style:{color:"#333",weight:1,fillColor:"white",fillOpacity:1},
+        onEachFeature:(f,l)=>{
+            l.on("click",()=>{
+                if(answered.includes(f.properties.name)) return;
+                if(f.properties.name===current){
+                    score+=10;
+                    document.getElementById("score").innerText=score;
+                    l.setStyle({fillColor:"#4CAF50"});
+                    answered.push(current);
+                    next();
+                }else{
+                    l.setStyle({fillColor:"#ff5252"});
+                    setTimeout(()=>l.setStyle({fillColor:"white"}),400);
+                }
+            });
+        }
+    }).addTo(map);
+    window.features=data.features;
+    next();
+});
+
+function next(){
+    let remain=features.filter(f=>!answered.includes(f.properties.name));
+    if(remain.length===0){
+        document.getElementById("target").innerText="완주!";
+        return;
+    }
+    current=remain[Math.floor(Math.random()*remain.length)].properties.name;
+    document.getElementById("target").innerText=current+" 찾기";
+}
+</script>
+</body>
+</html>
